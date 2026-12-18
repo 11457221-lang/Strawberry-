@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strawberry — AI 華語文教師備課平台</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sakura: '#F8DDE2',
+            cream: '#FFF8F5',
+            softpink: '#FCECEF',
+            strawberry: '#ECA9B8',
+            rose: '#B87986',
+            darkrose: '#8C4A57'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FFF8F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .strawberry-shadow {
+      box-shadow: 0 10px 25px -5px rgba(236, 169, 184, 0.25), 0 8px 10px -6px rgba(236, 169, 184, 0.15);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #ECA9B8;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-700 flex flex-col justify-between selection:bg-sakura">
+
+  <!-- 頂部導覽列 -->
+  <header class="w-full px-6 py-4 flex justify-between items-center bg-white/80 backdrop-blur-md border-b border-sakura/50 sticky top-0 z-40">
+    
+    <!-- 左上角 個人使用者區域 -->
+    <div class="relative" id="user-menu-container">
+      <button id="user-avatar-btn" onclick="toggleUserMenu()" class="flex items-center gap-2.5 p-1.5 rounded-full hover:bg-softpink transition border border-transparent hover:border-sakura">
+        <div class="w-10 h-10 rounded-full bg-sakura flex items-center justify-center text-rose font-bold text-lg shadow-inner overflow-hidden border border-white" id="avatar-display">
+          🍓
+        </div>
+        <div class="text-left hidden sm:block">
+          <div class="text-xs font-semibold text-rose" id="user-name-display">訪客老師 (未登入)</div>
+          <div class="text-[10px] text-slate-400">點擊查看個人選單 ✦</div>
+        </div>
+      </button>
+
+      <!-- 下拉選單 -->
+      <div id="user-dropdown" class="hidden absolute left-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-sakura/60 p-3 z-50 animate-fadeIn">
+        <div class="p-3 bg-softpink/60 rounded-xl mb-2 text-center">
+          <div class="text-xs text-rose font-bold mb-1" id="dropdown-status-title">🌸 歡迎使用 Strawberry</div>
+          <p class="text-[11px] text-slate-500" id="dropdown-status-desc">登入 Google 帳號即可跨裝置同步備課進度與歷史紀錄</p>
+        </div>
+        <ul class="text-xs text-slate-600 space-y-1">
+          <li>
+            <button onclick="showHistoryModal()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-cream hover:text-rose flex items-center justify-between transition">
+              <span>📖 歷史紀錄與備課進度</span>
+              <span class="bg-sakura text-rose text-[10px] px-1.5 py-0.5 rounded-full font-bold" id="history-count">0</span>
+            </button>
+          </li>
+          <li>
+            <button onclick="alert('教學作品庫選單（已串接資料庫模型）')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-cream hover:text-rose flex items-center transition">
+              📁 我的教學作品
+            </button>
+          </li>
+          <li>
+            <button onclick="alert('帳號設定選單')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-cream hover:text-rose flex items-center transition">
+              ⚙️ 帳號設定
+            </button>
+          </li>
+          <li class="border-t border-slate-100 pt-1 mt-1">
+            <button id="menu-auth-btn" onclick="handleAuthAction()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-rose/10 text-rose font-medium flex items-center transition">
+              🔑 使用 Google 帳號登入
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 右上角 登入按鈕 -->
+    <div>
+      <button id="google-login-btn" onclick="handleAuthAction()" class="bg-white hover:bg-softpink text-rose font-semibold text-xs md:text-sm px-4 py-2 rounded-full border border-strawberry/60 shadow-sm transition flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        <span id="login-btn-text">使用 Google 登入</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主要內容區 (Landing Page) -->
+  <main class="max-w-5xl mx-auto px-4 py-8 flex-1 flex flex-col items-center">
+    
+    <!-- 中央品牌主視覺區 -->
+    <div class="text-center my-6 flex flex-col items-center">
+      <!-- 2D 草莓可愛手繪 UI 插畫 -->
+      <div class="relative mb-3 group cursor-pointer" onclick="triggerStrawberryAnimation()">
+        <div class="w-28 h-28 md:w-36 md:h-36 bg-gradient-to-b from-sakura via-softpink to-cream rounded-full flex items-center justify-center shadow-lg border-2 border-white transform transition group-hover:scale-105">
+          <svg class="w-20 h-20 md:w-24 md:h-24 drop-shadow-md" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 綠葉 -->
+            <path d="M50 20C42 12 30 18 35 25C40 25 46 23 50 25C54 23 60 25 65 25C70 18 58 12 50 20Z" fill="#A8E6CF"/>
+            <path d="M50 20C47 10 50 5 50 5C50 5 53 10 50 20Z" stroke="#78C8A6" stroke-width="3" stroke-linecap="round"/>
+            <!-- 草莓主體 -->
+            <path d="M25 35C22 55 35 85 50 92C65 85 78 55 75 35C73 25 62 23 50 26C38 23 27 25 25 35Z" fill="#ECA9B8"/>
+            <!-- 籽籽 -->
+            <circle cx="40" cy="42" r="1.8" fill="#FFF8F5"/>
+            <circle cx="50" cy="40" r="1.8" fill="#FFF8F5"/>
+            <circle cx="60" cy="42" r="1.8" fill="#FFF8F5"/>
+            <circle cx="35" cy="55" r="1.8" fill="#FFF8F5"/>
+            <circle cx="50" cy="55" r="1.8" fill="#FFF8F5"/>
+            <circle cx="65" cy="55" r="1.8" fill="#FFF8F5"/>
+            <circle cx="42" cy="70" r="1.8" fill="#FFF8F5"/>
+            <circle cx="58" cy="70" r="1.8" fill="#FFF8F5"/>
+            <circle cx="50" cy="80" r="1.5" fill="#FFF8F5"/>
+          </svg>
+        </div>
+        <!-- 裝飾小花 -->
+        <span class="absolute -top-1 -right-1 text-lg">🌸</span>
+        <span class="absolute bottom-1 -left-2 text-base">✨</span>
+      </div>
+
+      <h1 class="text-3xl md:text-4xl font-extrabold text-rose tracking-wider mb-2 font-serif">Strawberry</h1>
+      <p class="text-xs md:text-sm text-slate-500 bg-white/70 px-4 py-1.5 rounded-full border border-sakura/60 shadow-sm inline-block">
+        Soft Strawberry Aesthetic ✦ 華語教師 AI 智慧備課工作台
+      </p>
+
+      <!-- 歡迎問候語 -->
+      <h2 class="text-xl md:text-2xl font-bold text-darkrose mt-6 tracking-wide">
+        請問您今天想做什麼呢？ 🍓
+      </h2>
+    </div>
+
+    <!-- 五大基礎 + 進階功能卡片區 -->
+    <div class="w-full mt-4">
+      <div class="flex items-center justify-between mb-4 px-2">
+        <h3 class="text-sm font-bold text-rose flex items-center gap-1.5">
+          <span>🌸 核心備課工具</span>
+          <span class="text-[10px] text-slate-400 font-normal">（點擊卡片啟動 AI 生成）</span>
+        </h3>
+        <span class="text-xs text-rose/70 bg-sakura/40 px-2 py-0.5 rounded-full">匿名作業展示版</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <!-- 工具 1 -->
+        <div onclick="openToolModal('生詞簡報製作提示詞生成器')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">📝</span>
+              <span class="text-[10px] font-medium bg-softpink text-rose px-2 py-0.5 rounded-full">生詞教學</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">生詞簡報製作提示詞生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">輸入目標詞彙與難易度等級，自動產出製作生詞 PPT 的精確 Prompt。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>開始生成 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">TOCFL / HSK 適用</span>
+          </div>
+        </div>
+
+        <!-- 工具 2 -->
+        <div onclick="openToolModal('語法點簡報製作提示詞生成器')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">🧩</span>
+              <span class="text-[10px] font-medium bg-softpink text-rose px-2 py-0.5 rounded-full">語法教學</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">語法點簡報製作提示詞生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">針對「把字句」、「比字句」帶入偏誤分析與語法教學 Slide 結構。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>開始生成 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">教學流程 Prompt</span>
+          </div>
+        </div>
+
+        <!-- 工具 3 (重點強化：生詞圖/影生成) -->
+        <div onclick="openVocabImageGenerator()" class="bg-gradient-to-br from-white to-softpink/40 rounded-2xl p-5 border-2 border-strawberry/60 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group relative overflow-hidden">
+          <span class="absolute -right-3 -bottom-3 text-5xl opacity-10">🎨</span>
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">🎨</span>
+              <span class="text-[10px] font-bold bg-strawberry text-white px-2 py-0.5 rounded-full">即時示意圖</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">生詞示意表徵圖／影片生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">輸入生詞，右側自動對應出漢語拼音、圖像 Prompt 並即時產出視覺卡片！</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-sakura/50 flex justify-between items-center text-xs font-bold text-rose">
+            <span>開啟互動工具 &rarr;</span>
+            <span class="text-[10px] bg-rose text-white px-1.5 py-0.5 rounded">即時圖卡 Preview</span>
+          </div>
+        </div>
+
+        <!-- 工具 4 -->
+        <div onclick="openToolModal('教材比對資料庫 (TOCFL/國教院)')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">📊</span>
+              <span class="text-[10px] font-medium bg-softpink text-rose px-2 py-0.5 rounded-full">等級比對</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">教材比對資料庫 (國教院等級比對)</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">快速比對課文詞彙與國教院 TBCL「三等七級」分級標準。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>進入資料庫 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">TBCL 規範</span>
+          </div>
+        </div>
+
+        <!-- 工具 5 -->
+        <div onclick="openToolModal('Information Gap 工作單生成器')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">💬</span>
+              <span class="text-[10px] font-medium bg-softpink text-rose px-2 py-0.5 rounded-full">互動口語</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">Information Gap 工作單生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">自動產出 Student A / Student B 互補性資訊差對話練習學習單。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>開始生成 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">雙人活動單</span>
+          </div>
+        </div>
+
+        <!-- 自創工具 A -->
+        <div onclick="openToolModal('漢字部件拆解與象形故事卡生成器')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">⛩️</span>
+              <span class="text-[10px] font-bold bg-sakura text-rose px-2 py-0.5 rounded-full">自創 A (漢字)</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">漢字部件拆解與象形故事卡生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">拆解聲符與意符，生成部件記憶口訣與演變圖卡，解決 L2 記字痛點。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>體驗自創工具 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">L2 漢字解法</span>
+          </div>
+        </div>
+
+        <!-- 自創工具 B -->
+        <div onclick="openToolModal('聲調最小對立體與變調練習單生成器')" class="bg-white rounded-2xl p-5 border border-sakura/70 strawberry-shadow hover:-translate-y-1 transition cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-2xl">🎵</span>
+              <span class="text-[10px] font-bold bg-sakura text-rose px-2 py-0.5 rounded-full">自創 B (聲調)</span>
+            </div>
+            <h4 class="font-bold text-slate-800 text-base group-hover:text-rose transition mb-1.5">聲調最小對立體與變調練習單生成器</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">自動篩選易混淆聲調組（如二/三聲），生成辨音與三聲變調練習單。</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center text-xs font-semibold text-rose">
+            <span>體驗自創工具 &rarr;</span>
+            <span class="text-[10px] text-slate-400 font-normal">聽說發音痛點</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="w-full text-center py-6 text-xs text-slate-400 border-t border-sakura/40 mt-12 bg-white/40">
+    <p>Strawberry 華語教學科技 AI 備課系統 ｜ Soft Strawberry Aesthetic 🍓</p>
+  </footer>
+
+  <!-- 彈出模態框：生詞示意圖/影片生成器 (互動實作) -->
+  <div id="vocab-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 border-2 border-sakura shadow-2xl animate-scaleUp max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex justify-between items-center pb-3 border-b border-sakura">
+        <h3 class="font-bold text-rose text-lg flex items-center gap-2">
+          <span>🎨 生詞示意表徵圖／影片生成器</span>
+        </h3>
+        <button onclick="closeVocabModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">請輸入目標生詞（可點擊快捷詞彙）：</label>
+          <div class="flex gap-2 mb-2">
+            <button onclick="setVocab('游泳')" class="text-xs bg-softpink text-rose px-2.5 py-1 rounded-full border border-sakura">游泳</button>
+            <button onclick="setVocab('喝茶')" class="text-xs bg-softpink text-rose px-2.5 py-1 rounded-full border border-sakura">喝茶</button>
+            <button onclick="setVocab('看書')" class="text-xs bg-softpink text-rose px-2.5 py-1 rounded-full border border-sakura">看書</button>
+            <button onclick="setVocab('草莓')" class="text-xs bg-softpink text-rose px-2.5 py-1 rounded-full border border-sakura">草莓</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="vocab-input" placeholder="例如：游泳..." class="flex-1 text-sm border border-sakura rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-strawberry">
+            <button onclick="generateVocabCard()" class="bg-strawberry hover:bg-rose text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">即時生成表徵圖</button>
+          </div>
+        </div>
+
+        <!-- 輸出區 -->
+        <div id="vocab-output-area" class="mt-4 p-4 bg-cream rounded-2xl border border-sakura hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <!-- 文字資訊 -->
+            <div class="space-y-2">
+              <div class="text-xs text-slate-400">生詞與拼音：</div>
+              <div class="text-2xl font-extrabold text-darkrose" id="out-word">游泳</div>
+              <div class="text-sm font-medium text-rose" id="out-pinyin">yóu yǒng</div>
+              
+              <div class="pt-2 border-t border-sakura/50">
+                <div class="text-[11px] font-bold text-slate-500 mb-1">AI 圖像/影片 Prompt：</div>
+                <div class="text-xs bg-white p-2 rounded-lg border border-sakura text-slate-600 font-mono" id="out-prompt">
+                  Cute flat vector illustration of a person swimming in a clear blue pool, flashcard style for L2 Chinese learners, minimal background.
+                </div>
+              </div>
+            </div>
+
+            <!-- 自動產出示意圖預覽 -->
+            <div class="flex flex-col items-center justify-center bg-white p-3 rounded-xl border border-sakura shadow-sm">
+              <div class="text-[10px] text-slate-400 mb-2">生成圖卡 Preview：</div>
+              <div id="image-box" class="w-36 h-36 rounded-lg bg-softpink flex items-center justify-center text-4xl shadow-inner border border-sakura overflow-hidden">
+                🏊‍♂️
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-sakura flex justify-end gap-2">
+            <button onclick="saveCurrentOutputToHistory('生詞示意圖')" class="text-xs bg-white border border-rose text-rose font-semibold px-3 py-1.5 rounded-lg hover:bg-softpink transition">
+              💾 儲存至我的歷史紀錄
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一般工具彈出視窗 -->
+  <div id="general-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-2 border-sakura shadow-2xl text-center">
+      <div class="text-4xl mb-2">🍓</div>
+      <h3 class="font-bold text-rose text-lg mb-2" id="general-tool-title">工具啟動</h3>
+      <p class="text-xs text-slate-500 mb-4" id="general-tool-desc">AI 模型已成功加載，輸入教學主題即可為您自動產出備課內容！</p>
+      
+      <div class="bg-cream p-3 rounded-xl border border-sakura text-left text-xs text-slate-600 mb-4">
+        <label class="block font-bold mb-1">輸入教學主題 / 語法點：</label>
+        <input type="text" placeholder="例如：把字句 / 購物主題..." class="w-full p-2 border border-sakura rounded-lg bg-white mb-2">
+        <button onclick="simGen()" class="w-full bg-strawberry text-white font-bold py-2 rounded-lg hover:bg-rose transition">生成 Prompt / 教材內容</button>
+      </div>
+
+      <button onclick="closeGeneralModal()" class="text-xs text-slate-400 hover:text-slate-600">關閉</button>
+    </div>
+  </div>
+
+  <!-- 歷史紀錄視窗 -->
+  <div id="history-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-2 border-sakura shadow-2xl">
+      <div class="flex justify-between items-center pb-3 border-b border-sakura mb-3">
+        <h3 class="font-bold text-rose text-base">📖 我的歷史紀錄與備課進度</h3>
+        <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="history-list-container" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar text-xs">
+        <div class="text-center text-slate-400 py-6">尚無備課紀錄，嘗試使用工具並點擊儲存！</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript 邏輯 -->
+  <script>
+    // 狀態管理
+    let isLoggedIn = false;
+    let historyRecords = JSON.parse(localStorage.getItem('strawberry_history') || '[]');
+
+    updateHistoryUI();
+
+    function toggleUserMenu() {
+      const menu = document.getElementById('user-dropdown');
+      menu.classList.toggle('hidden');
+    }
+
+    function handleAuthAction() {
+      if (!isLoggedIn) {
+        // 模擬 Google OAuth 登入流程
+        isLoggedIn = true;
+        document.getElementById('user-name-display').innerText = '華語教師 (Google 認證)';
+        document.getElementById('avatar-display').innerHTML = '👩‍🏫';
+        document.getElementById('login-btn-text').innerText = '已完成登入';
+        document.getElementById('dropdown-status-title').innerText = '🌸 已登入個人帳號';
+        document.getElementById('dropdown-status-desc').innerText = '雲端資料庫已連線，備課資料將自動同步';
+        document.getElementById('menu-auth-btn').innerText = '🚪 登出帳號';
+        alert('✨ 已完成 Google 帳號授權登入！跨裝置歷史紀錄已同步。');
+      } else {
+        isLoggedIn = false;
+        document.getElementById('user-name-display').innerText = '訪客老師 (未登入)';
+        document.getElementById('avatar-display').innerHTML = '🍓';
+        document.getElementById('login-btn-text').innerText = '使用 Google 登入';
+        document.getElementById('dropdown-status-title').innerText = '🌸 歡迎使用 Strawberry';
+        document.getElementById('dropdown-status-desc').innerText = '登入 Google 帳號即可跨裝置同步備課進度與歷史紀錄';
+        document.getElementById('menu-auth-btn').innerText = '🔑 使用 Google 帳號登入';
+      }
+      toggleUserMenu();
+    }
+
+    // 生詞示意圖/影片工具
+    function openVocabImageGenerator() {
+      document.getElementById('vocab-modal').classList.remove('hidden');
+    }
+    function closeVocabModal() {
+      document.getElementById('vocab-modal').classList.add('hidden');
+    }
+    function setVocab(word) {
+      document.getElementById('vocab-input').value = word;
+      generateVocabCard();
+    }
+    function generateVocabCard() {
+      const word = document.getElementById('vocab-input').value || '游泳';
+      document.getElementById('vocab-output-area').classList.remove('hidden');
+      
+      const pinyinMap = {
+        '游泳': 'yóu yǒng',
+        '喝茶': 'hē chá',
+        '看書': 'kàn shū',
+        '草莓': 'cǎo méi'
+      };
+      const iconMap = {
+        '游泳': '🏊‍♂️',
+        '喝茶': '🍵',
+        '看書': '📖',
+        '草莓': '🍓'
+      };
+
+      document.getElementById('out-word').innerText = word;
+      document.getElementById('out-pinyin').innerText = pinyinMap[word] || 'zì dòng pīn yīn';
+      document.getElementById('out-prompt').innerText = `Cute flat illustration for L2 Chinese learning word "${word}", soft pastel pink palette, minimal flashcard design.`;
+      document.getElementById('image-box').innerHTML = iconMap[word] || '🎨';
+    }
+
+    // 一般工具模態框
+    function openToolModal(title) {
+      document.getElementById('general-tool-title').innerText = title;
+      document.getElementById('general-modal').classList.remove('hidden');
+    }
+    function closeGeneralModal() {
+      document.getElementById('general-modal').classList.add('hidden');
+    }
+    function simGen() {
+      alert('✨ AI 已為您產出備課內容！紀錄已可存入個人歷史庫。');
+      closeGeneralModal();
+    }
+
+    // 歷史紀錄處理
+    function saveCurrentOutputToHistory(type) {
+      const word = document.getElementById('out-word').innerText;
+      const record = {
+        id: Date.now(),
+        type: type,
+        title: `${type}：${word}`,
+        date: new Date().toLocaleDateString()
+      };
+      historyRecords.unshift(record);
+      localStorage.setItem('strawberry_history', JSON.stringify(historyRecords));
+      updateHistoryUI();
+      alert('💾 已儲存至歷史紀錄！可點擊左上角頭像隨時查看。');
+    }
+
+    function updateHistoryUI() {
+      document.getElementById('history-count').innerText = historyRecords.length;
+      const container = document.getElementById('history-list-container');
+      if (historyRecords.length === 0) {
+        container.innerHTML = `<div class="text-center text-slate-400 py-6">尚無備課紀錄，嘗試使用工具並點擊儲存！</div>`;
+      } else {
+        container.innerHTML = historyRecords.map(r => `
+          <div class="p-2.5 bg-cream rounded-xl border border-sakura flex justify-between items-center">
+            <div>
+              <div class="font-bold text-darkrose">${r.title}</div>
+              <div class="text-[10px] text-slate-400">${r.date} ✦ ${r.type}</div>
+            </div>
+            <button onclick="alert('已重新載入：${r.title}')" class="text-[10px] bg-softpink text-rose px-2 py-1 rounded-md border border-sakura">檢視</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function showHistoryModal() {
+      document.getElementById('user-dropdown').classList.add('hidden');
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+    function closeHistoryModal() {
+      document.getElementById('history-modal').classList.add('hidden');
+    }
+
+    function triggerStrawberryAnimation() {
+      alert('🍓 Strawberry 華語 AI 備課系統：歡迎華語老師！');
+    }
+  </script>
+</body>
+</html>
